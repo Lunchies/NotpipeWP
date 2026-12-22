@@ -1,4 +1,5 @@
-# NotPipeWP
+## NotpipeWP 
+
 
 **Неофициальный порт** минималистичного YouTube-клиента [notPipe](https://github.com/gohoski/notPipe) (by **gohoski**) для **Windows Phone 8.1 / Windows 10 Mobile**.
 
@@ -35,33 +36,12 @@ NotPipeWP — это самостоятельный порт под WP 8.1/10, �
 
 ---
 
-___
-
 ## Скриншоты 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+<img width="4284" height="5712" alt="IMG_1793" src="https://github.com/user-attachments/assets/4f4a48d5-d4e2-4cfe-b13c-55663b7ebba0" />
+<img width="4284" height="5712" alt="IMG_1784" src="https://github.com/user-attachments/assets/6d6259ce-78be-4165-bb31-a1a294035304" />
+<img width="4284" height="5712" alt="IMG_1782" src="https://github.com/user-attachments/assets/d66cf42a-136f-48f4-8da3-37b82e8cb1ca" />
+<img width="4284" height="5712" alt="IMG_1783" src="https://github.com/user-attachments/assets/5999fd0f-7695-4b2e-833c-de795efea2f1" />
 ___
 
 ## Установка (через CMD Injector / Pac-Man W8 / W.U.T Win 10 Mobile)
