@@ -3,7 +3,7 @@
 **Unofficial port of the lightweight YouTube client [notPipe](https://github.com) for Windows Phone 8.1 and Windows 10 Mobile.**
 
 > **Credits & Original Project**  
-> All core logic, request randomization, and client behavior are based on the original **[notPipe](https://github.com)** for Android (v0.3.0) created by **[gohoski](https://github.com)** (App Data 174). Huge thanks to the original author for keeping the project open-source and welcoming this port!
+> All core logic, request randomization, and client behavior are based on the original **[notPipe](https://github.com/gohoski/notpipe)** for Android (v0.3.0) created by **[gohoski](https://github.com/gohoski)** (App Data 174). Huge thanks to the original author for keeping the project open-source and welcoming this port!
 
 ---
 
