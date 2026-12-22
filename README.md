@@ -7,7 +7,7 @@
 
 ---
 
-## ✨ Features
+## Features
 
 * **Works out of the box (No API keys required):** Unlike most modern WP YouTube clients, you don't need to register a Google Cloud project or generate YouTube Data API v3 keys. Just install and watch.
 * **Native Metro / Modern UI:** Built with classic Windows Phone aesthetics (`Pivot` navigation, native typography, `ApplicationBar`, and Live Tile).
@@ -15,12 +15,12 @@
 * **Lightweight & Optimized:** Tested on real hardware (**Microsoft Lumia 640**, Snapdragon 400, 1 GB RAM) with low memory footprint.
 * **Wide Compatibility:** Packaged as a `.xap` (Windows Phone 8.1 Silverlight), making it compatible with both **Windows Phone 8.1** and **Windows 10 Mobile**.
 
-## 📱 Screenshots
+## Screenshots
 
 *(Add your screenshots here later, e.g.:)*
 `![Main Screen](screenshots/main.png) ![Player](screenshots/player.png)`
 
-## 📥 Installation
+## Installation
 
 Since **NotPipeWP** is distributed as a `.xap` package, your device needs to be unlocked for sideloading:
 
@@ -28,12 +28,12 @@ Since **NotPipeWP** is distributed as a `.xap` package, your device needs to be 
 2. **For Windows Phone 8.1:** Ensure your phone is developer-unlocked with root access (via *Windows Phone SDK 8.1* or *WP Internals*) and deploy the `.xap` using *Windows Phone Application Deployment* on PC or *XAP Deployer* on the device. (The best choice is CMD Injector W8 with Pacman)
 3. **For Windows 10 Mobile:** Enable **Developer Mode** in *Settings -> Update & security -> For developers*, then install the `.xap` using *W.U.T. (Windows Universal Tool)*, *XAP Deployer*, or via PC deployment tools.
 
-## ⚠️ Known Limitations (Alpha / Early Port)
+## Known Limitations (Alpha / Early Port)
 
 * **Occasional "Source blocked" error:** Due to YouTube's anti-bot filters on direct streams, playback may occasionally fail on the first tap. Simply tap the video again to reload the stream.
 * **Startup buffering:** Initial video loading may take a few seconds on older Wi-Fi modules (2.4 GHz) or slower connections.
 * **Theme:** Currently uses the dark Metro theme.
 
-## 📄 License
+## License
 
-This unofficial port is released into the public domain under the **[CC0 1.0 Universal](LICENSE)** license (compatible with the original project's **WTFPL** license). Feel free to use, modify, and distribute the code without restrictions.
+This unofficial port is released into the public domain under the **[CC0 1.0 Universal](LICENSE)** or The Unlicens license (compatible with the original project's **WTFPL** license). Feel free to use, modify, and distribute the code without restrictions.
