@@ -1,0 +1,34 @@
+NotPipeWP third-party notices
+=============================
+
+NotPipe (original project)
+  Author: gohoski, https://github.com/gohoski/notPipe
+  License: WTFPL
+  NotPipeWP is an unofficial port of NotPipe 0.3.0. Many thanks to the author
+  for the code, the idea and the project. No NotPipe source file is included
+  here as is: the logic was rewritten in C#.
+
+Json.NET (Newtonsoft.Json) - bundled in the .xap
+  Copyright (c) 2007 James Newton-King
+  License: MIT
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+
+Servers (not part of this app, used over the network)
+  Invidious, Piped, yt2009, yt-api-legacy (ZendoMusic) and their operators.

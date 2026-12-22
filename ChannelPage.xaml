@@ -1,0 +1,67 @@
+<phone:PhoneApplicationPage
+    x:Class="NotPipeWP.ChannelPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <phone:PhoneApplicationPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NotPipeWP;component/Resources/Templates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </phone:PhoneApplicationPage.Resources>
+
+    <Grid x:Name="LayoutRoot" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,32,24,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="72" Height="72" Background="{StaticResource PhoneChromeBrush}">
+                    <Image x:Name="AvatarImage" Stretch="UniformToFill"/>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Margin="0" TextWrapping="Wrap"
+                               FontSize="{StaticResource PhoneFontSizeLarge}"/>
+                    <TextBlock x:Name="SubsText" Margin="0"
+                               Foreground="{StaticResource PhoneSubtleBrush}"/>
+                </StackPanel>
+            </Grid>
+            <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" MaxHeight="72" Margin="0,12,0,0"
+                       Foreground="{StaticResource PhoneSubtleBrush}"
+                       FontSize="{StaticResource PhoneFontSizeSmall}" Tap="DescriptionText_Tap"/>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Text="Загрузка…" Margin="0,12,0,0"
+                       Foreground="{StaticResource PhoneSubtleBrush}"/>
+        </StackPanel>
+
+        <phone:Pivot x:Name="SortPivot" Grid.Row="1" Title="" SelectionChanged="SortPivot_SelectionChanged">
+            <phone:PivotItem Header="новые">
+                <ListBox x:Name="LatestList" Margin="0,0,-12,0"
+                         ItemTemplate="{StaticResource VideoItemTemplate}"
+                         SelectionChanged="VideoList_SelectionChanged"/>
+            </phone:PivotItem>
+            <phone:PivotItem Header="популярные">
+                <Grid>
+                    <ListBox x:Name="PopularList" Margin="0,0,-12,0"
+                             ItemTemplate="{StaticResource VideoItemTemplate}"
+                             SelectionChanged="VideoList_SelectionChanged"/>
+                    <TextBlock x:Name="PopularStatus" IsHitTestVisible="False" VerticalAlignment="Top" TextWrapping="Wrap" Margin="12,12,12,0"
+                               Foreground="{StaticResource PhoneSubtleBrush}"/>
+                </Grid>
+            </phone:PivotItem>
+        </phone:Pivot>
+    </Grid>
+</phone:PhoneApplicationPage>

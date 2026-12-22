@@ -1,0 +1,122 @@
+<phone:PhoneApplicationPage
+    x:Class="NotPipeWP.VideoPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="PortraitOrLandscape" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <phone:PhoneApplicationPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NotPipeWP;component/Resources/Templates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </phone:PhoneApplicationPage.Resources>
+
+    <Grid x:Name="LayoutRoot" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Player: video, tap layer (toggles controls), controls on top -->
+        <Grid x:Name="PlayerPanel" Grid.Row="0" Background="Black" Height="270">
+            <MediaElement x:Name="Player" AutoPlay="True" Stretch="Uniform"
+                          MediaOpened="Player_MediaOpened"
+                          MediaFailed="Player_MediaFailed"
+                          CurrentStateChanged="Player_CurrentStateChanged"/>
+
+            <TextBlock x:Name="PlayerStatus" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="White" Text="" IsHitTestVisible="False"/>
+
+            <Grid x:Name="TapLayer" Background="Transparent" Tap="TapLayer_Tap"/>
+
+            <!-- No Background on purpose: empty areas let taps through to TapLayer -->
+            <Grid x:Name="ControlsPanel">
+                <Button x:Name="PlayPauseButton" Content="пауза" Width="140" Height="80"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Click="PlayPause_Click"/>
+                <Grid VerticalAlignment="Bottom" Background="#99000000">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Slider x:Name="SeekSlider" Grid.Column="0" Minimum="0" Maximum="1" Value="0"
+                            Margin="6,0,0,0" ValueChanged="SeekSlider_ValueChanged"/>
+                    <TextBlock x:Name="TimeText" Grid.Column="1" Text="0:00" VerticalAlignment="Center"
+                               Margin="6,0,12,0" Foreground="White"
+                               FontSize="{StaticResource PhoneFontSizeSmall}"/>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- Info below the player (hidden in landscape = fullscreen) -->
+        <Grid x:Name="InfoPanel" Grid.Row="1">
+            <phone:Pivot x:Name="InfoPivot" Title="" SelectionChanged="InfoPivot_SelectionChanged">
+                <phone:PivotItem Header="видео">
+                    <ScrollViewer>
+                        <StackPanel Margin="0,0,12,24">
+                            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Text="Загрузка…"
+                                       Foreground="{StaticResource PhoneSubtleBrush}" Margin="12,0,12,12"/>
+                            <TextBlock x:Name="TitleText" TextWrapping="Wrap" Margin="12,0"
+                                       FontSize="{StaticResource PhoneFontSizeMediumLarge}"/>
+                            <TextBlock x:Name="MetaText" TextWrapping="Wrap" Margin="12,4,12,0"
+                                       Foreground="{StaticResource PhoneSubtleBrush}"/>
+                            <Grid x:Name="ChannelRow" Margin="12,16,12,0" Tap="ChannelRow_Tap" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="56"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="56" Height="56" Background="{StaticResource PhoneChromeBrush}">
+                                    <Image x:Name="ChannelImage" Stretch="UniformToFill"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ChannelText" Margin="0"
+                                               FontSize="{StaticResource PhoneFontSizeMedium}"/>
+                                    <TextBlock x:Name="SubsText" Margin="0"
+                                               Foreground="{StaticResource PhoneSubtleBrush}"
+                                               FontSize="{StaticResource PhoneFontSizeSmall}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" Margin="12,16,12,0"
+                                       FontSize="{StaticResource PhoneFontSizeMedium}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </phone:PivotItem>
+
+                <phone:PivotItem Header="похожие">
+                    <ListBox x:Name="RelatedList" Margin="0,0,-12,0"
+                             ItemTemplate="{StaticResource VideoItemTemplate}"
+                             SelectionChanged="RelatedList_SelectionChanged"/>
+                </phone:PivotItem>
+
+                <phone:PivotItem Header="комментарии">
+                    <Grid>
+                        <ListBox x:Name="CommentList" Margin="0,0,-12,0"
+                                 ItemTemplate="{StaticResource CommentItemTemplate}"/>
+                        <TextBlock x:Name="CommentStatus" IsHitTestVisible="False" VerticalAlignment="Top" TextWrapping="Wrap" Margin="12,12,12,0"
+                                   Foreground="{StaticResource PhoneSubtleBrush}"/>
+                    </Grid>
+                </phone:PivotItem>
+            </phone:Pivot>
+        </Grid>
+    </Grid>
+
+    <phone:PhoneApplicationPage.ApplicationBar>
+        <shell:ApplicationBar Mode="Minimized" IsMenuEnabled="True" IsVisible="True">
+            <shell:ApplicationBar.MenuItems>
+                <shell:ApplicationBarMenuItem Text="360p" Click="Quality_Click"/>
+                <shell:ApplicationBarMenuItem Text="480p" Click="Quality_Click"/>
+                <shell:ApplicationBarMenuItem Text="720p" Click="Quality_Click"/>
+                <shell:ApplicationBarMenuItem Text="1080p" Click="Quality_Click"/>
+                <shell:ApplicationBarMenuItem Text="другой сервер" Click="OtherServer_Click"/>
+                <shell:ApplicationBarMenuItem Text="внешний плеер" Click="ExternalPlayer_Click"/>
+            </shell:ApplicationBar.MenuItems>
+        </shell:ApplicationBar>
+    </phone:PhoneApplicationPage.ApplicationBar>
+</phone:PhoneApplicationPage>

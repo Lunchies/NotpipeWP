@@ -1,0 +1,60 @@
+<phone:PhoneApplicationPage
+    x:Class="NotPipeWP.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <Grid x:Name="LayoutRoot" Background="Transparent">
+        <phone:Pivot x:Name="AboutPivot" Title="NOTPIPE">
+            <phone:PivotItem Header="о программе">
+                <ScrollViewer>
+                    <StackPanel Margin="12,0,12,24">
+                        <TextBlock Text="NotPipeWP 0.3.0" TextWrapping="Wrap"
+                                   FontSize="{StaticResource PhoneFontSizeLarge}" Margin="0,0,0,12"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16"
+                                   Text="NotPipeWP — неофициальный порт клиента NotPipe для Windows Phone 8.1 и Windows 10 Mobile."/>
+                        <TextBlock Text="Благодарность" Foreground="{StaticResource PhoneAccentBrush}"
+                                   FontSize="{StaticResource PhoneFontSizeMediumLarge}" Margin="0,0,0,4"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Огромное спасибо gohoski, автору NotPipe, за код, идею и весь проект. Без его работы этого порта не было бы."/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Спасибо и авторам серверов, на которых всё держится: Invidious, Piped, yt2009 и yt-api-legacy."/>
+                        <HyperlinkButton Content="NotPipe на GitHub" HorizontalAlignment="Left"
+                                         Click="Original_Click"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,16,0,0"
+                                   Foreground="{StaticResource PhoneSubtleBrush}"
+                                   FontSize="{StaticResource PhoneFontSizeSmall}"
+                                   Text="Порт не создан и не поддерживается автором оригинального NotPipe, а также не связан с YouTube и Google."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </phone:PivotItem>
+
+            <phone:PivotItem Header="лицензия">
+                <ScrollViewer>
+                    <StackPanel Margin="12,0,12,24">
+                        <TextBlock Text="CC0 1.0 — без претензий" TextWrapping="Wrap"
+                                   FontSize="{StaticResource PhoneFontSizeLarge}" Margin="0,0,0,12"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Код NotPipeWP передан в общественное достояние по лицензии CC0 1.0 Universal. Копируйте, изменяйте и используйте как угодно, в том числе в коммерческих целях, без разрешения и без указания авторства."/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Программа предоставляется «как есть», без каких-либо гарантий."/>
+                        <HyperlinkButton Content="Полный текст CC0 1.0" HorizontalAlignment="Left"
+                                         Click="Legal_Click"/>
+                        <TextBlock Text="Другие лицензии" Foreground="{StaticResource PhoneAccentBrush}"
+                                   FontSize="{StaticResource PhoneFontSizeMediumLarge}" Margin="0,16,0,4"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Оригинальный NotPipe (gohoski) распространяется под лицензией WTFPL."/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Json.NET (Newtonsoft.Json), © 2007 James Newton-King, лицензия MIT. Текст лицензии лежит в файле THIRD-PARTY-NOTICES.txt в исходниках."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </phone:PivotItem>
+        </phone:Pivot>
+    </Grid>
+</phone:PhoneApplicationPage>

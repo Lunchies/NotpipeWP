@@ -1,0 +1,59 @@
+<phone:PhoneApplicationPage
+    x:Class="NotPipeWP.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <Grid x:Name="LayoutRoot" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,32,24,12">
+            <TextBlock Text="NOTPIPE" Style="{StaticResource PhoneTextNormalStyle}" Margin="0"/>
+            <TextBlock Text="настройки" Margin="0,-6,0,0" Style="{StaticResource PhoneTextTitle1Style}"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="24,0,24,48">
+                <TextBlock Text="Качество по умолчанию" Foreground="{StaticResource PhoneSubtleBrush}"/>
+                <StackPanel x:Name="QualityPanel" Orientation="Vertical">
+                    <RadioButton Content="360p (работает везде)" Tag="360" GroupName="quality"/>
+                    <RadioButton Content="480p" Tag="480" GroupName="quality"/>
+                    <RadioButton Content="720p" Tag="720" GroupName="quality"/>
+                    <RadioButton Content="1080p" Tag="1080" GroupName="quality"/>
+                </StackPanel>
+                <TextBlock Text="480p и выше есть только на серверах yt2009 и YtAPILegacy."
+                           TextWrapping="Wrap" Foreground="{StaticResource PhoneSubtleBrush}"
+                           FontSize="{StaticResource PhoneFontSizeSmall}"/>
+
+                <CheckBox x:Name="ExternalPlayerBox" Content="Встроенный плеер Windows Phone" Margin="0,12,0,0"/>
+
+                <TextBlock Text="Серверы" Margin="12,24,12,0" Foreground="{StaticResource PhoneSubtleBrush}"/>
+                <CheckBox x:Name="AutoUpdateBox" Content="Обновлять список серверов с адреса"/>
+                <TextBox x:Name="UpdateUrlBox" InputScope="Url"/>
+                <Button x:Name="UpdateNowButton" Content="обновить список сейчас" Click="UpdateNow_Click"/>
+                <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" Margin="12,0"
+                           Foreground="{StaticResource PhoneSubtleBrush}"/>
+
+                <TextBlock Text="Свой список (тип адрес, по одному в строке; типы: ytapilegacy, invidious, yt2009, piped)"
+                           TextWrapping="Wrap" Margin="12,24,12,0" Foreground="{StaticResource PhoneSubtleBrush}"
+                           FontSize="{StaticResource PhoneFontSizeSmall}"/>
+                <TextBox x:Name="InstancesBox" AcceptsReturn="True" TextWrapping="NoWrap" Height="220"
+                         FontSize="{StaticResource PhoneFontSizeSmall}"/>
+                <Button Content="сохранить список" Click="SaveInstances_Click"/>
+
+                <TextBlock Text="Неофициальный порт notPipe 0.3.0 (автор оригинала: gohoski) на Windows Phone. Серверы: Invidious, Piped, yt2009, YtAPILegacy."
+                           TextWrapping="Wrap" Margin="12,24,12,0" Foreground="{StaticResource PhoneSubtleBrush}"
+                           FontSize="{StaticResource PhoneFontSizeSmall}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</phone:PhoneApplicationPage>

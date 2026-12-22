@@ -1,0 +1,66 @@
+<phone:PhoneApplicationPage
+    x:Class="NotPipeWP.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:phone="clr-namespace:Microsoft.Phone.Controls;assembly=Microsoft.Phone"
+    xmlns:shell="clr-namespace:Microsoft.Phone.Shell;assembly=Microsoft.Phone"
+    FontFamily="{StaticResource PhoneFontFamilyNormal}"
+    FontSize="{StaticResource PhoneFontSizeNormal}"
+    Foreground="{StaticResource PhoneForegroundBrush}"
+    SupportedOrientations="Portrait" Orientation="Portrait"
+    shell:SystemTray.IsVisible="True">
+
+    <phone:PhoneApplicationPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/NotPipeWP;component/Resources/Templates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </phone:PhoneApplicationPage.Resources>
+
+    <Grid x:Name="LayoutRoot" Background="Transparent">
+        <phone:Pivot x:Name="MainPivot" Title="NOTPIPE">
+            <phone:PivotItem Header="популярное">
+                <Grid>
+                    <ListBox x:Name="PopularList" Margin="0,0,-12,0"
+                             ItemTemplate="{StaticResource VideoItemTemplate}"
+                             SelectionChanged="VideoList_SelectionChanged" Tap="VideoList_Tap"/>
+                    <TextBlock x:Name="PopularStatus" IsHitTestVisible="False" VerticalAlignment="Top" TextWrapping="Wrap" Margin="12,12,12,0"
+                               Foreground="{StaticResource PhoneSubtleBrush}"/>
+                </Grid>
+            </phone:PivotItem>
+
+            <phone:PivotItem Header="поиск">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBox x:Name="SearchBox" Grid.Row="0" KeyDown="SearchBox_KeyDown">
+                        <TextBox.InputScope>
+                            <InputScope>
+                                <InputScopeName NameValue="Search"/>
+                            </InputScope>
+                        </TextBox.InputScope>
+                    </TextBox>
+                    <ListBox x:Name="SearchList" Grid.Row="1" Margin="0,0,-12,0"
+                             ItemTemplate="{StaticResource VideoItemTemplate}"
+                             SelectionChanged="VideoList_SelectionChanged" Tap="VideoList_Tap"/>
+                    <TextBlock x:Name="SearchStatus" IsHitTestVisible="False" VerticalAlignment="Top" Grid.Row="1" TextWrapping="Wrap" Margin="12,12,12,0"
+                               Foreground="{StaticResource PhoneSubtleBrush}"/>
+                </Grid>
+            </phone:PivotItem>
+        </phone:Pivot>
+    </Grid>
+
+    <phone:PhoneApplicationPage.ApplicationBar>
+        <shell:ApplicationBar Mode="Minimized" IsMenuEnabled="True" IsVisible="True">
+            <shell:ApplicationBar.MenuItems>
+                <shell:ApplicationBarMenuItem Text="обновить популярное" Click="Refresh_Click"/>
+                <shell:ApplicationBarMenuItem Text="настройки" Click="Settings_Click"/>
+                <shell:ApplicationBarMenuItem Text="о программе" Click="About_Click"/>
+                <shell:ApplicationBarMenuItem Text="лицензия" Click="License_Click"/>
+            </shell:ApplicationBar.MenuItems>
+        </shell:ApplicationBar>
+    </phone:PhoneApplicationPage.ApplicationBar>
+</phone:PhoneApplicationPage>
