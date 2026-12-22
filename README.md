@@ -17,8 +17,7 @@
 
 ## Screenshots
 
-*(Add your screenshots here later, e.g.:)*
-`![Main Screen](screenshots/main.png) ![Player](screenshots/player.png)`
+
 
 ## Installation
 
