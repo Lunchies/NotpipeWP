@@ -10,7 +10,7 @@ namespace NotPipeWP.Core
     /// YtAPILegacy (https://github.com/ZendoMusic/yt-api-legacy): metadata and all video qualities.
     /// The video URL is just a /direct_url link, MediaElement follows the redirect itself.
     /// </summary>
-    internal class YtApiLegacy : IMetadata, IVideoStream
+    internal class YtApiLegacy : IMetadata, IVideoStream, IPlaylistApi
     {
         private readonly string baseUrl;
 
@@ -101,19 +101,115 @@ namespace NotPipeWP.Core
                 likes, subscribers, baseUrl + "/direct_url?video_id=" + id, null, comments);
         }
 
+        /// <summary>Debug text about the last comments answer (shown in the app when there are none).</summary>
+        public static string LastCommentsInfo = "";
+
+        private static readonly string[] AuthorKeys = { "author", "author_name", "authorName", "name", "user", "username" };
+        private static readonly string[] TextKeys = { "text", "content", "comment", "comment_text", "commentText", "body", "message" };
+        private static readonly string[] ThumbKeys = { "author_thumbnail", "authorThumbnail", "author_avatar", "avatar", "thumbnail", "profile_image" };
+        private static readonly string[] DateKeys = { "published_at", "published", "publishedAt", "published_time", "time", "date" };
+
+        private static string FirstOf(JToken j, string[] keys)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (!j.Has(keys[i])) continue;
+                JValue v = ((JObject)j)[keys[i]] as JValue;
+                if (v != null) return J.Str(j, keys[i]);
+            }
+            return "";
+        }
+
+        /// <summary>Looks for the comment array: "comments" directly, or inside an object under it.</summary>
+        private static JArray FindCommentArray(JToken json)
+        {
+            string[] names = { "comments", "comment_list", "top_comments", "commentList" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (!json.Has(names[i])) continue;
+                JToken c = ((JObject)json)[names[i]];
+                JArray arr = c as JArray;
+                if (arr != null) return arr;
+                JObject obj = c as JObject;
+                if (obj != null)
+                {
+                    string[] inner = { "items", "comments", "list", "data", "results" };
+                    for (int k = 0; k < inner.Length; k++)
+                    {
+                        JArray ia = obj.Has(inner[k]) ? obj[inner[k]] as JArray : null;
+                        if (ia != null) return ia;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static string Describe(JToken json)
+        {
+            JObject obj = json as JObject;
+            if (obj == null) return "ответ не объект";
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("поля: ");
+            foreach (JProperty p in obj.Properties()) sb.Append(p.Name).Append(", ");
+            JToken c = obj["comments"];
+            if (c == null) sb.Append("| comments: нет");
+            else
+            {
+                sb.Append("| comments: ").Append(c.Type);
+                JArray a = c as JArray;
+                if (a != null)
+                {
+                    sb.Append(" (").Append(a.Count).Append(")");
+                    JObject first = a.Count > 0 ? a[0] as JObject : null;
+                    if (first != null)
+                    {
+                        sb.Append(" ключи: ");
+                        foreach (JProperty p in first.Properties()) sb.Append(p.Name).Append(", ");
+                    }
+                }
+            }
+            string s = sb.ToString();
+            return s.Length > 400 ? s.Substring(0, 400) : s;
+        }
+
         private List<Comment> ParseComments(JToken json)
         {
             List<Comment> comments = new List<Comment>();
-            if (!json.Has("comments")) return comments;
-            JArray arr = json.Arr("comments");
+            JArray arr = FindCommentArray(json);
+            if (arr == null) { LastCommentsInfo = Describe(json); return comments; }
             for (int i = 0; i < arr.Count; i++)
             {
                 JToken j = arr[i];
-                string author = j.Str("author");
-                comments.Add(new Comment(author, Util.ParseUrl(baseUrl, j.StrOr("author_thumbnail", "")),
-                    j.Str("text"), Util.ParseRelativeDate(j.StrOr("published_at", "")), author));
+                if (!(j is JObject)) continue;
+                string author = FirstOf(j, AuthorKeys);
+                string text = FirstOf(j, TextKeys);
+                if (text.Length == 0) continue;
+                string date = FirstOf(j, DateKeys);
+                DateTime? when = Util.ParseDate(date) ?? Util.ParseRelativeDate(date);
+                comments.Add(new Comment(author, Util.ParseUrl(baseUrl, FirstOf(j, ThumbKeys)), text, when, author));
             }
+            LastCommentsInfo = comments.Count == 0 ? Describe(json) : "";
             return comments;
+        }
+
+        public Task<List<VideoInfo>> SearchPlaylistsAsync(string q)
+        {
+            return Task.FromResult(new List<VideoInfo>()); // this server cannot search playlists
+        }
+
+        public async Task<PlaylistData> GetPlaylistAsync(string id)
+        {
+            string body = await Http.GetStringAsync(baseUrl, "/playlist/" + id).ConfigureAwait(false);
+            JToken json = J.ParseObject(body);
+            JArray arr = json.Arr("videos");
+            List<VideoInfo> videos = new List<VideoInfo>();
+            for (int i = 0; i < arr.Count; i++)
+            {
+                JToken j = arr[i];
+                videos.Add(new VideoInfo(j.Str("video_id"), j.Str("title"), Util.ParseUrl(baseUrl, j.StrOr("thumbnail", "")),
+                    j.StrOr("author", ""), "", "", j.StrOr("duration", ""),
+                    Util.DigitsToLong(j.StrOr("views", ""), -1), Util.ParseDate(j.StrOr("published_at", ""))));
+            }
+            return new PlaylistData(json.StrOr("title", json.StrOr("name", "")), json.StrOr("author", ""), videos);
         }
 
         public Task<string> GetVideoUrlAsync(string id, string quality, int timeoutMs)

@@ -1,3 +1,6 @@
+using System.Windows.Controls;
+using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System;
 using System.Net;
 using System.Windows;
@@ -36,6 +39,17 @@ namespace NotPipeWP
 
     public static class Ui
     {
+        /// <summary>
+        /// Fills a list with one layout pass instead of one per item (noticeably smoother on slow phones).
+        /// </summary>
+        public static void Fill<T>(ItemsControl list, ObservableCollection<T> target, IEnumerable<T> items, bool clear)
+        {
+            list.ItemsSource = null;
+            if (clear) target.Clear();
+            foreach (T item in items) target.Add(item);
+            list.ItemsSource = target;
+        }
+
         /// <summary>Debug helper: shows the exception text in a message box.</summary>
         public static void ShowError(string where, Exception ex)
         {
@@ -51,6 +65,11 @@ namespace NotPipeWP
         public static Uri VideoUri(string id)
         {
             return new Uri("/VideoPage.xaml?id=" + Uri.EscapeDataString(id), UriKind.Relative);
+        }
+
+        public static Uri PlaylistUri(string id)
+        {
+            return new Uri("/PlaylistPage.xaml?id=" + Uri.EscapeDataString(id), UriKind.Relative);
         }
 
         public static Uri ChannelUri(string id)

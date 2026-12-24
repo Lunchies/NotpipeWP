@@ -20,6 +20,22 @@
 
     <Grid x:Name="LayoutRoot" Background="Transparent">
         <phone:Pivot x:Name="MainPivot" Title="NOTPIPE">
+            <phone:Pivot.TitleTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Vertical">
+                    <StackPanel Orientation="Horizontal">
+                        <Grid Width="22" Height="22" Margin="0,2,8,0">
+                            <Rectangle RadiusX="5" RadiusY="5" Fill="#FFE62117"/>
+                            <Canvas Width="22" Height="22">
+                                <Path Fill="White" Data="M8.5,6 L17,11 L8.5,16 Z"/>
+                            </Canvas>
+                        </Grid>
+                        <TextBlock Text="{Binding}" Style="{StaticResource PhoneTextNormalStyle}" Margin="0"/>
+                    </StackPanel>
+                    <Rectangle Height="3" Width="480" HorizontalAlignment="Left" Fill="#FFE62117" Margin="-24,8,0,10"/>
+                    </StackPanel>
+                </DataTemplate>
+            </phone:Pivot.TitleTemplate>
             <phone:PivotItem Header="популярное">
                 <Grid>
                     <ListBox x:Name="PopularList" Margin="0,0,-12,0"
@@ -36,13 +52,49 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBox x:Name="SearchBox" Grid.Row="0" KeyDown="SearchBox_KeyDown">
-                        <TextBox.InputScope>
-                            <InputScope>
-                                <InputScopeName NameValue="Search"/>
-                            </InputScope>
-                        </TextBox.InputScope>
-                    </TextBox>
+                    <Border Grid.Row="0" Margin="12,6,12,10" Height="52" CornerRadius="26"
+                            BorderThickness="2" BorderBrush="{StaticResource PhoneForegroundBrush}"
+                            Background="{StaticResource PhoneChromeBrush}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="SearchHint" Text="поиск видео" Margin="20,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Foreground="{StaticResource PhoneSubtleBrush}"/>
+                            <TextBox x:Name="SearchBox" Grid.Column="0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                     Foreground="{StaticResource PhoneForegroundBrush}"
+                                     TextAlignment="Left" HorizontalContentAlignment="Left"
+                                     KeyDown="SearchBox_KeyDown" TextChanged="SearchBox_TextChanged"
+                                     GotFocus="SearchBox_GotFocus" LostFocus="SearchBox_LostFocus">
+                                <TextBox.Template>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <Border Background="Transparent" Padding="8,0">
+                                            <ContentControl x:Name="ContentElement" BorderThickness="0" Padding="0"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                            VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </TextBox.Template>
+                                <TextBox.InputScope>
+                                    <InputScope>
+                                        <InputScopeName NameValue="Search"/>
+                                    </InputScope>
+                                </TextBox.InputScope>
+                            </TextBox>
+                            <Grid x:Name="SearchIcon" Grid.Column="1" Width="52" Background="Transparent" Tap="SearchIcon_Tap">
+                                <Viewbox Width="24" Height="24">
+                                    <Canvas Width="24" Height="24">
+                                        <Ellipse Canvas.Left="3" Canvas.Top="3" Width="14" Height="14"
+                                                 Stroke="{StaticResource PhoneForegroundBrush}" StrokeThickness="2.5"/>
+                                        <Path Stroke="{StaticResource PhoneForegroundBrush}" StrokeThickness="2.5"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M15.5,15.5 L21,21"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+                        </Grid>
+                    </Border>
                     <ListBox x:Name="SearchList" Grid.Row="1" Margin="0,0,-12,0"
                              ItemTemplate="{StaticResource VideoItemTemplate}"
                              SelectionChanged="VideoList_SelectionChanged" Tap="VideoList_Tap"/>

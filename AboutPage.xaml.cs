@@ -11,6 +11,7 @@ namespace NotPipeWP
         public AboutPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyToPage(this);
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)

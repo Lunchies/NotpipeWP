@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace NotPipeWP.Core
 {
     /// <summary>Piped API (https://docs.piped.video/docs/api-documentation/). Metadata + best combined 360p stream.</summary>
-    internal class Piped : IMetadata, IVideoStream
+    internal class Piped : IMetadata, IVideoStream, IPlaylistApi
     {
         private readonly string baseUrl;
         private readonly string proxyUrl;
@@ -68,6 +68,37 @@ namespace NotPipeWP.Core
             return ParseStreams(J.ParseObject(body).Arr("relatedStreams"), false);
         }
 
+        public async Task<List<VideoInfo>> SearchPlaylistsAsync(string q)
+        {
+            string body = await Http.GetStringAsync(baseUrl, Http.Query("/search", "q", q, "filter", "playlists")).ConfigureAwait(false);
+            JArray arr = J.ParseObject(body).Arr("items");
+            List<VideoInfo> list = new List<VideoInfo>();
+            for (int i = 0; i < arr.Count; i++)
+            {
+                try
+                {
+                    JToken j = arr[i];
+                    string url = j.Str("url");
+                    int k = url.IndexOf("list=", StringComparison.Ordinal);
+                    if (k < 0) continue;
+                    string thumb = j.StrOr("thumbnail", "");
+                    list.Add(new PlaylistInfo(url.Substring(k + 5), j.StrOr("name", ""),
+                        thumb.Length > 0 ? AvatarUrl(thumb) : "", j.StrOr("uploaderName", ""),
+                        Util.TryInt(j.StrOr("videos", ""), 0)));
+                }
+                catch (Exception e) { Debug.WriteLine("Piped playlist item: " + e.Message); }
+            }
+            return list;
+        }
+
+        public async Task<PlaylistData> GetPlaylistAsync(string id)
+        {
+            string body = await Http.GetStringAsync(baseUrl, "/playlists/" + id).ConfigureAwait(false);
+            JToken json = J.ParseObject(body);
+            return new PlaylistData(json.StrOr("name", ""), json.StrOr("uploader", ""),
+                ParseStreams(json.Arr("relatedStreams"), true));
+        }
+
         public async Task<List<VideoInfo>> SearchAsync(string q)
         {
             string body = await Http.GetStringAsync(baseUrl, Http.Query("/search", "q", q, "filter", "videos")).ConfigureAwait(false);
@@ -119,10 +150,14 @@ namespace NotPipeWP.Core
             List<Comment> comments = new List<Comment>();
             for (int i = 0; i < arr.Count; i++)
             {
-                JToken j = arr[i];
-                comments.Add(new Comment(j.Str("author"), AvatarUrl(j.Str("thumbnail")),
-                    Util.CleanHtml(j.Str("commentText")), Util.ParseRelativeDate(j.Str("commentedTime")),
-                    IdFromUrl(j.Str("commentorUrl"))));
+                try
+                {
+                    JToken j = arr[i];
+                    comments.Add(new Comment(j.Str("author"), AvatarUrl(j.StrOr("thumbnail", "")),
+                        Util.CleanHtml(j.Str("commentText")), Util.ParseRelativeDate(j.StrOr("commentedTime", "")),
+                        IdFromUrl(j.StrOr("commentorUrl", ""))));
+                }
+                catch (Exception e) { Debug.WriteLine("Piped comment: " + e.Message); }
             }
             return comments;
         }

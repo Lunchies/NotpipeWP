@@ -3,7 +3,6 @@ rem ============================================================================
 rem  NotPipeWP - one-click build.
 rem
 rem    build.bat            build NotPipeWP.xap
-rem    build.bat deploy     build and install on the connected phone
 rem    build.bat debug      Debug configuration instead of Release
 rem
 rem  Needs: Visual Studio 2013 or 2015 with the Windows Phone 8.1 SDK installed.
@@ -22,11 +21,9 @@ cd /d "%~dp0"
 
 set "CONFIG=Release"
 set "PLATFORM=AnyCPU"
-set "DEPLOY="
 
 :parse_args
 if "%~1"=="" goto :args_done
-if /i "%~1"=="deploy" set "DEPLOY=1"
 if /i "%~1"=="debug" set "CONFIG=Debug"
 shift
 goto :parse_args
@@ -80,13 +77,8 @@ echo       %~dp0NotPipeWP.xap
 echo.
 echo BUILD OK.
 
-if defined DEPLOY goto :do_deploy
-echo Install it with deploy.bat (phone connected by USB, unlocked, developer mode on).
+echo Install NotPipeWP.xap on the phone with your usual tool.
 exit /b 0
-
-:do_deploy
-call "%~dp0deploy.bat"
-exit /b %errorlevel%
 
 :no_msbuild
 echo.
@@ -111,7 +103,7 @@ exit /b 1
 
 :build_failed
 echo.
-echo BUILD FAILED. Copy the error lines above (lines with "error") and send them to Claude.
+echo BUILD FAILED. Copy the error lines above (lines with "error").
 exit /b 1
 
 :no_xap

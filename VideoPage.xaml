@@ -29,6 +29,7 @@
             <MediaElement x:Name="Player" AutoPlay="True" Stretch="Uniform"
                           MediaOpened="Player_MediaOpened"
                           MediaFailed="Player_MediaFailed"
+                          MediaEnded="Player_MediaEnded"
                           CurrentStateChanged="Player_CurrentStateChanged"/>
 
             <TextBlock x:Name="PlayerStatus" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -38,12 +39,45 @@
 
             <!-- No Background on purpose: empty areas let taps through to TapLayer -->
             <Grid x:Name="ControlsPanel">
-                <Button x:Name="PlayPauseButton" Content="пауза" Width="140" Height="80"
+                <Button x:Name="PlayPauseButton" Width="76" Height="76"
                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Click="PlayPause_Click"/>
+                        MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
+                        Click="PlayPause_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="MouseOver"/>
+                                        <VisualState x:Name="Pressed">
+                                            <Storyboard>
+                                                <ColorAnimation Storyboard.TargetName="CircleFill"
+                                                                Storyboard.TargetProperty="(Shape.Fill).(SolidColorBrush.Color)"
+                                                                To="#FF8A8A8A" Duration="0"/>
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled"/>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Ellipse x:Name="CircleFill" Fill="#E6555555" Stroke="White" StrokeThickness="2"/>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Grid Width="28" Height="28">
+                        <Path x:Name="PlayIcon" Fill="White" Visibility="Collapsed" Data="M9,4 L25,14 L9,24 Z"/>
+                        <Canvas x:Name="PauseIcon">
+                            <Rectangle Canvas.Left="5" Canvas.Top="4" Width="7" Height="20" Fill="White"/>
+                            <Rectangle Canvas.Left="16" Canvas.Top="4" Width="7" Height="20" Fill="White"/>
+                        </Canvas>
+                    </Grid>
+                </Button>
                 <Grid VerticalAlignment="Bottom" Background="#99000000">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Slider x:Name="SeekSlider" Grid.Column="0" Minimum="0" Maximum="1" Value="0"
@@ -51,7 +85,36 @@
                     <TextBlock x:Name="TimeText" Grid.Column="1" Text="0:00" VerticalAlignment="Center"
                                Margin="6,0,12,0" Foreground="White"
                                FontSize="{StaticResource PhoneFontSizeSmall}"/>
+                    <Button x:Name="RepeatButton" Grid.Column="2"
+                            MinWidth="0" MinHeight="0" Width="56" Height="56" Padding="0" Margin="0,0,6,0"
+                            BorderThickness="2" Foreground="White" BorderBrush="White" Opacity="0.45"
+                            Click="Repeat_Click">
+                        <Viewbox Width="26" Height="26">
+                            <Canvas Width="24" Height="24">
+                                <Path Stroke="White" StrokeThickness="2" Data="M4,12 L4,9 Q4,7 6,7 L16,7"/>
+                                <Path Fill="White" Data="M16,3.5 L21,7 L16,10.5 Z"/>
+                                <Path Stroke="White" StrokeThickness="2" Data="M20,12 L20,15 Q20,17 18,17 L8,17"/>
+                                <Path Fill="White" Data="M8,13.5 L3,17 L8,20.5 Z"/>
+                                <Path x:Name="RepeatOneMark" Stroke="White" StrokeThickness="2" Visibility="Collapsed"
+                                      Data="M10.5,10.5 L12.5,9 L12.5,15"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button x:Name="QualityButton" Grid.Column="3" Content="360p"
+                            MinWidth="0" MinHeight="0" Height="56" Padding="10,0" Margin="0,0,6,0"
+                            BorderThickness="2" Foreground="White" BorderBrush="White"
+                            FontSize="{StaticResource PhoneFontSizeSmall}"
+                            Click="QualityButton_Click"/>
                 </Grid>
+
+                <StackPanel x:Name="QualityPicker" Orientation="Horizontal" Visibility="Collapsed"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,64"
+                            Background="#E6000000">
+                    <Button Content="360p" Tag="360" Width="72" Height="56" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="2" Foreground="White" BorderBrush="White" FontSize="{StaticResource PhoneFontSizeSmall}" Click="QualityPick_Click"/>
+                    <Button Content="480p" Tag="480" Width="72" Height="56" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="2" Foreground="White" BorderBrush="White" FontSize="{StaticResource PhoneFontSizeSmall}" Click="QualityPick_Click"/>
+                    <Button Content="720p" Tag="720" Width="72" Height="56" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="2" Foreground="White" BorderBrush="White" FontSize="{StaticResource PhoneFontSizeSmall}" Click="QualityPick_Click"/>
+                    <Button Content="1080p" Tag="1080" Width="72" Height="56" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="2" Foreground="White" BorderBrush="White" FontSize="{StaticResource PhoneFontSizeSmall}" Click="QualityPick_Click"/>
+                </StackPanel>
             </Grid>
         </Grid>
 
@@ -110,10 +173,10 @@
     <phone:PhoneApplicationPage.ApplicationBar>
         <shell:ApplicationBar Mode="Minimized" IsMenuEnabled="True" IsVisible="True">
             <shell:ApplicationBar.MenuItems>
-                <shell:ApplicationBarMenuItem Text="360p" Click="Quality_Click"/>
-                <shell:ApplicationBarMenuItem Text="480p" Click="Quality_Click"/>
-                <shell:ApplicationBarMenuItem Text="720p" Click="Quality_Click"/>
-                <shell:ApplicationBarMenuItem Text="1080p" Click="Quality_Click"/>
+                <shell:ApplicationBarMenuItem Text="качество: 360p" Click="QualityMenu_Click"/>
+                <shell:ApplicationBarMenuItem Text="повтор: выкл" Click="Repeat_Click"/>
+                <shell:ApplicationBarMenuItem Text="следующее в плейлисте" Click="NextInList_Click"/>
+                <shell:ApplicationBarMenuItem Text="предыдущее в плейлисте" Click="PrevInList_Click"/>
                 <shell:ApplicationBarMenuItem Text="другой сервер" Click="OtherServer_Click"/>
                 <shell:ApplicationBarMenuItem Text="внешний плеер" Click="ExternalPlayer_Click"/>
             </shell:ApplicationBar.MenuItems>

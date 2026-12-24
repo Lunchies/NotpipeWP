@@ -38,12 +38,14 @@ namespace NotPipeWP
         private int retries;
         private bool loaded;
         private bool commentsLoaded;
+        private bool inPlaylist;
         private bool updatingSlider;
         private double seekTarget;
 
         public VideoPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyToPage(this);
             RelatedList.ItemsSource = related;
             CommentList.ItemsSource = comments;
             busy = new BusyTracker(this);
@@ -66,6 +68,11 @@ namespace NotPipeWP
             try { PhoneApplicationService.Current.UserIdleDetectionMode = IdleDetectionMode.Disabled; }
             catch (Exception) { }
 
+            // Keep playing when the phone is locked with the power button. Windows Phone does not
+            // allow to set this back to Enabled while the app is running, so it is set once.
+            try { PhoneApplicationService.Current.ApplicationIdleDetectionMode = IdleDetectionMode.Disabled; }
+            catch (Exception) { }
+
             ApplyLayout((Orientation & PageOrientation.Landscape) == PageOrientation.Landscape);
 
             if (loaded)
@@ -82,9 +89,18 @@ namespace NotPipeWP
                 StatusText.Text = "Не указан ID видео.";
                 return;
             }
+            string lst, auto;
+            inPlaylist = NavigationContext.QueryString.TryGetValue("list", out lst) && lst == "1";
+            if (NavigationContext.QueryString.TryGetValue("auto", out auto) && auto == "1")
+            {
+                try { NavigationService.RemoveBackEntry(); }
+                catch (Exception) { }
+            }
             loaded = true;
             videoId = id;
             quality = Config.Quality;
+            QualityButton.Content = quality + "p";
+            UpdateMenuTexts();
             positionTimer.Start();
             await LoadAsync();
         }
@@ -100,6 +116,8 @@ namespace NotPipeWP
             {
                 Player.Stop();
                 Player.Source = null;
+                RelatedList.ItemsSource = null; // give the memory back
+                CommentList.ItemsSource = null;
                 try { PhoneApplicationService.Current.UserIdleDetectionMode = IdleDetectionMode.Enabled; }
                 catch (Exception) { }
             }
@@ -154,7 +172,7 @@ namespace NotPipeWP
             DescriptionText.Text = Util.Truncate(v.Description, 1800);
 
             if (v.Related != null)
-                foreach (VideoInfo r in v.Related) related.Add(r);
+                Ui.Fill(RelatedList, related, v.Related, false);
             if (v.Comments != null && v.Comments.Count > 0)
             {
                 foreach (Comment c in v.Comments) comments.Add(c);
@@ -162,15 +180,33 @@ namespace NotPipeWP
             }
         }
 
+        private static string YtApiLegacyDebug()
+        {
+            return string.IsNullOrEmpty(YtApiLegacy.LastCommentsInfo) ? "(сервер не дал подробностей)" : YtApiLegacy.LastCommentsInfo;
+        }
+
         private async Task LoadRelatedAsync()
         {
+            await Task.Delay(1200); // do not compete with the video for the weak CPU while it starts
             if (related.Count > 0) return;
             try
             {
                 List<VideoInfo> list = await meta.Call(delegate(IMetadata a) { return a.GetRelatedAsync(videoId); });
-                foreach (VideoInfo r in list) related.Add(r);
+                Ui.Fill(RelatedList, related, list, false);
             }
             catch (Exception) { /* related videos are optional */ }
+
+            // A couple of playlists on the topic, if some server can search them.
+            try
+            {
+                string topic = video != null ? video.Title : "";
+                if (topic.Length == 0) return;
+                List<VideoInfo> pls = await Manager.Instance.PlaylistApi().Call(
+                    delegate(IPlaylistApi a) { return a.SearchPlaylistsAsync(topic); });
+                for (int i = 0; i < pls.Count && i < 2; i++)
+                    related.Insert(Math.Min(1 + i * 3, related.Count), pls[i]);
+            }
+            catch (Exception) { /* playlists are optional */ }
         }
 
         private async void InfoPivot_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -180,9 +216,33 @@ namespace NotPipeWP
             CommentStatus.Text = "Загрузка…";
             try
             {
-                List<Comment> list = await meta.Call(delegate(IMetadata a) { return a.GetCommentsAsync(videoId); });
-                foreach (Comment c in list) comments.Add(c);
-                CommentStatus.Text = list.Count == 0 ? "Комментариев нет." : "";
+                List<string> log = new List<string>();
+                Func<List<Comment>, bool> notEmpty = delegate(List<Comment> l) { return l.Count > 0; };
+                List<Comment> list = new List<Comment>();
+
+                // yt-api-legacy first: it is the main server, then everybody else.
+                Fallback<IMetadata> yt = Manager.Instance.YtApiMetadata();
+                if (yt != null)
+                {
+                    try
+                    {
+                        list = await yt.CallUntil(delegate(IMetadata a) { return a.GetCommentsAsync(videoId); }, notEmpty, 2, log);
+                    }
+                    catch (Exception cex) { log.Add("yt-api-legacy: " + cex.Message); }
+                }
+                if (list.Count == 0)
+                {
+                    try
+                    {
+                        list = await meta.CallUntil(delegate(IMetadata a) { return a.GetCommentsAsync(videoId); }, notEmpty, 10, log);
+                    }
+                    catch (Exception cex) { log.Add(cex.Message); }
+                }
+                Ui.Fill(CommentList, comments, list, false);
+                CommentStatus.Text = list.Count == 0
+                    ? "Комментариев нет ни на одном из проверенных серверов.\n[debug]\n" +
+                      string.Join("\n", log.ToArray()) + "\n" + YtApiLegacyDebug()
+                    : "";
             }
             catch (Exception ex)
             {
@@ -196,7 +256,7 @@ namespace NotPipeWP
             VideoInfo v = RelatedList.SelectedItem as VideoInfo;
             if (v == null) return;
             RelatedList.SelectedIndex = -1;
-            NavigationService.Navigate(Ui.VideoUri(v.Id));
+            NavigationService.Navigate(v is PlaylistInfo ? Ui.PlaylistUri(v.Id) : Ui.VideoUri(v.Id));
         }
 
         private void ChannelRow_Tap(object sender, GestureEventArgs e)
@@ -324,11 +384,11 @@ namespace NotPipeWP
                     break;
                 case MediaElementState.Playing:
                     PlayerStatus.Text = "";
-                    PlayPauseButton.Content = "пауза";
+                    SetPlayIcon(false);
                     break;
                 case MediaElementState.Paused:
                     PlayerStatus.Text = "";
-                    PlayPauseButton.Content = "пуск";
+                    SetPlayIcon(true);
                     ControlsPanel.Visibility = Visibility.Visible;
                     break;
             }
@@ -336,10 +396,65 @@ namespace NotPipeWP
 
         // ------------------------------------------------------------------ menu
 
-        private async void Quality_Click(object sender, EventArgs e)
+        private ApplicationBarMenuItem MenuItemAt(int index)
         {
-            string text = ((ApplicationBarMenuItem)sender).Text;
-            quality = text.Replace("p", "");
+            try { return (ApplicationBarMenuItem)ApplicationBar.MenuItems[index]; }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Keeps the texts of the quality / repeat menu items and the player buttons in sync.</summary>
+        private void UpdateMenuTexts()
+        {
+            string mode = Config.Repeat;
+            ApplicationBarMenuItem q = MenuItemAt(0);
+            if (q != null) q.Text = "качество: " + quality + "p";
+            ApplicationBarMenuItem r = MenuItemAt(1);
+            if (r != null)
+                r.Text = mode == "one" ? "повтор: одно видео" : mode == "all" ? "повтор: плейлист" : "повтор: выкл";
+            RepeatOneMark.Visibility = mode == "one" ? Visibility.Visible : Visibility.Collapsed;
+            RepeatButton.Opacity = mode == "off" ? 0.45 : 1.0;
+        }
+
+        private void QualityMenu_Click(object sender, EventArgs e)
+        {
+            ShowControls();
+            QualityPicker.Visibility = Visibility.Visible;
+            hideTimer.Stop();
+        }
+
+        private void Repeat_Click(object sender, EventArgs e)
+        {
+            string mode = Config.Repeat;
+            Config.Repeat = mode == "off" ? "all" : mode == "all" ? "one" : "off";
+            UpdateMenuTexts();
+        }
+
+        private void QualityButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (QualityPicker.Visibility == Visibility.Visible)
+            {
+                QualityPicker.Visibility = Visibility.Collapsed;
+                ShowControls();
+            }
+            else
+            {
+                QualityPicker.Visibility = Visibility.Visible;
+                hideTimer.Stop();
+            }
+        }
+
+        private async void QualityPick_Click(object sender, RoutedEventArgs e)
+        {
+            QualityPicker.Visibility = Visibility.Collapsed;
+            ShowControls();
+            await ChangeQuality((string)((Button)sender).Tag);
+        }
+
+        private async Task ChangeQuality(string q)
+        {
+            quality = q;
+            QualityButton.Content = q + "p";
+            UpdateMenuTexts();
             resumeAt = Player.Position;
             retries = 0;
             try { await StartPlaybackAsync(true); }
@@ -359,6 +474,49 @@ namespace NotPipeWP
             }
         }
 
+        private void OpenInPlaylist(VideoInfo v)
+        {
+            NavigationService.Navigate(new Uri(
+                "/VideoPage.xaml?id=" + Uri.EscapeDataString(v.Id) + "&list=1&auto=1", UriKind.Relative));
+        }
+
+        private void Replay()
+        {
+            Player.Position = TimeSpan.Zero;
+            Player.Play();
+        }
+
+        private void Player_MediaEnded(object sender, RoutedEventArgs e)
+        {
+            string mode = Config.Repeat;
+            if (mode == "one") { Replay(); return; }
+            if (inPlaylist)
+            {
+                VideoInfo next = PlaylistSession.Next(videoId);
+                if (next == null && mode == "all") next = PlaylistSession.First();
+                if (next != null && next.Id != videoId) { OpenInPlaylist(next); return; }
+                if (next != null && mode == "all") Replay(); // a playlist of one video
+            }
+            else if (mode == "all")
+            {
+                Replay();
+            }
+        }
+
+        private void NextInList_Click(object sender, EventArgs e)
+        {
+            VideoInfo next = inPlaylist ? PlaylistSession.Next(videoId) : null;
+            if (next == null) { PlayerStatus.Text = "Нет следующего видео в плейлисте."; return; }
+            OpenInPlaylist(next);
+        }
+
+        private void PrevInList_Click(object sender, EventArgs e)
+        {
+            VideoInfo prev = inPlaylist ? PlaylistSession.Previous(videoId) : null;
+            if (prev == null) { PlayerStatus.Text = "Нет предыдущего видео в плейлисте."; return; }
+            OpenInPlaylist(prev);
+        }
+
         private void ExternalPlayer_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrEmpty(currentUrl)) return;
@@ -372,6 +530,7 @@ namespace NotPipeWP
         {
             if (ControlsPanel.Visibility == Visibility.Visible)
             {
+                QualityPicker.Visibility = Visibility.Collapsed;
                 ControlsPanel.Visibility = Visibility.Collapsed;
                 hideTimer.Stop();
             }
@@ -384,6 +543,7 @@ namespace NotPipeWP
         private void ShowControls()
         {
             ControlsPanel.Visibility = Visibility.Visible;
+            PositionTimer_Tick(null, EventArgs.Empty);
             hideTimer.Stop();
             hideTimer.Start();
         }
@@ -391,8 +551,16 @@ namespace NotPipeWP
         private void HideTimer_Tick(object sender, EventArgs e)
         {
             hideTimer.Stop();
+            if (QualityPicker.Visibility == Visibility.Visible) return;
             if (Player.CurrentState == MediaElementState.Playing)
                 ControlsPanel.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>true = show the "play" triangle (paused), false = show the "pause" bars (playing).</summary>
+        private void SetPlayIcon(bool showPlay)
+        {
+            PlayIcon.Visibility = showPlay ? Visibility.Visible : Visibility.Collapsed;
+            PauseIcon.Visibility = showPlay ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void PlayPause_Click(object sender, RoutedEventArgs e)
@@ -404,6 +572,7 @@ namespace NotPipeWP
 
         private void PositionTimer_Tick(object sender, EventArgs e)
         {
+            if (ControlsPanel.Visibility != Visibility.Visible) return; // nothing to update while hidden
             if (!Player.NaturalDuration.HasTimeSpan) return;
             TimeSpan total = Player.NaturalDuration.TimeSpan;
             if (total.TotalSeconds < 1) return;

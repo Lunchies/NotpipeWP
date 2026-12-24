@@ -27,6 +27,7 @@ namespace NotPipeWP
         public ChannelPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyToPage(this);
             LatestList.ItemsSource = latest;
             PopularList.ItemsSource = popular;
             busy = new BusyTracker(this);
@@ -64,6 +65,11 @@ namespace NotPipeWP
                 SubsText.Text = ch.SubscriberCount >= 0 ? Util.FormatNumber(ch.SubscriberCount) + " подписчиков" : "";
                 DescriptionText.Text = Util.Truncate(ch.Description, 1500);
                 AvatarImage.Source = new ThumbConverter().Convert(ch.Thumbnail, typeof(object), "72", null) as ImageSource;
+                if (!string.IsNullOrEmpty(ch.Banner))
+                {
+                    BannerImage.Source = new ThumbConverter().Convert(ch.Banner, typeof(object), "480", null) as ImageSource;
+                    BannerBox.Visibility = Visibility.Visible;
+                }
                 foreach (VideoInfo v in ch.Videos) latest.Add(v);
                 StatusText.Visibility = Visibility.Collapsed;
             }
@@ -86,7 +92,7 @@ namespace NotPipeWP
             try
             {
                 List<VideoInfo> list = await LoadSortedAsync(1);
-                foreach (VideoInfo v in list) popular.Add(v);
+                Ui.Fill(PopularList, popular, list, false);
                 PopularStatus.Text = list.Count == 0 ? "Нет данных." : "";
             }
             catch (Exception ex)

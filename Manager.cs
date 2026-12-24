@@ -63,6 +63,53 @@ namespace NotPipeWP.Core
             if (last != null) throw last;
             throw new IOException("No instances available. Check the instance list in the settings.");
         }
+
+        /// <summary>
+        /// Like Call, but also moves on to the next instance when the answer is empty
+        /// (not every server supports everything, e.g. comments). Returns the last empty
+        /// answer if nobody had anything. The log gets one line per tried instance.
+        /// </summary>
+        public async Task<R> CallUntil<R>(Func<T, Task<R>> operation, Func<R, bool> accept, int maxTries, List<string> log)
+        {
+            List<T> local = snapshot();
+            R empty = default(R);
+            bool haveEmpty = false;
+            Exception last = null;
+            int start = local.Count > 0 ? Util.NextInt(local.Count) : 0;
+            int tries = 0;
+
+            for (int k = 0; k < local.Count && tries < maxTries; k++)
+            {
+                T instance = local[(start + k) % local.Count];
+                tries++;
+                string who = instance.Name + " " + instance.Host;
+                try
+                {
+                    R r = await operation(instance).ConfigureAwait(false);
+                    if (accept(r)) return r;
+                    empty = r;
+                    haveEmpty = true;
+                    if (log != null) log.Add(who + ": пусто");
+                }
+                catch (ContentUnavailableException)
+                {
+                    throw;
+                }
+                catch (Exception e)
+                {
+                    last = e;
+                    if (log != null)
+                    {
+                        string m = e.Message ?? "";
+                        log.Add(who + ": " + (m.Length > 60 ? m.Substring(0, 60) : m));
+                    }
+                }
+            }
+
+            if (haveEmpty) return empty;
+            if (last != null) throw last;
+            throw new IOException("No instances available. Check the instance list in the settings.");
+        }
     }
 
     /// <summary>
@@ -96,6 +143,7 @@ namespace NotPipeWP.Core
         private List<IVideoStream> video = new List<IVideoStream>();   // all instances, 360p
         private List<IVideoStream> hq = new List<IVideoStream>();      // 480p and above
         private List<IChannelApi> channelApis = new List<IChannelApi>();
+        private List<IPlaylistApi> playlistApis = new List<IPlaylistApi>();
 
         private Manager() { }
 
@@ -109,11 +157,13 @@ namespace NotPipeWP.Core
             List<IVideoStream> vs = new List<IVideoStream>();
             List<IVideoStream> hqs = new List<IVideoStream>();
             List<IChannelApi> ch = new List<IChannelApi>();
+            List<IPlaylistApi> pl = new List<IPlaylistApi>();
 
             foreach (string url in Config.InvidiousInstances)
             {
                 Invidious inv = new Invidious(url);
                 md.Add(inv);
+                pl.Add(inv);
                 vs.Add(inv);
             }
             foreach (string url in Config.Yt2009Instances)
@@ -130,12 +180,14 @@ namespace NotPipeWP.Core
                 string proxy = parts.Length > 1 ? parts[1].Trim() : baseUrl;
                 Piped p = new Piped(baseUrl, proxy);
                 md.Add(p);
+                pl.Add(p);
                 vs.Add(p);
             }
             foreach (string url in Config.YtApiLegacyInstances)
             {
                 YtApiLegacy y = new YtApiLegacy(url);
                 md.Add(y);
+                pl.Add(y);
                 yt.Add(y);
                 vs.Add(y);
                 hqs.Add(y);
@@ -148,6 +200,7 @@ namespace NotPipeWP.Core
                 video = vs;
                 hq = hqs;
                 channelApis = ch;
+                playlistApis = pl;
             }
         }
 
@@ -178,6 +231,19 @@ namespace NotPipeWP.Core
             return new Fallback<IChannelApi>(this, delegate() { return Copy(channelApis); });
         }
 
+        /// <summary>Only the yt-api-legacy servers, or null if there are none in the list.</summary>
+        public Fallback<IMetadata> YtApiMetadata()
+        {
+            if (Copy(ytApiMetadata).Count == 0) return null;
+            return new Fallback<IMetadata>(this, delegate() { return Copy(ytApiMetadata); });
+        }
+
+        public Fallback<IPlaylistApi> PlaylistApi()
+        {
+            EnsureNotEmpty(playlistApis.Count);
+            return new Fallback<IPlaylistApi>(this, delegate() { return Copy(playlistApis); });
+        }
+
         private void EnsureNotEmpty(int count)
         {
             if (count > 0) return;
@@ -187,19 +253,33 @@ namespace NotPipeWP.Core
         /// <summary>Popular videos: YtAPILegacy first (real "most popular"), then any instance (hyped playlists).</summary>
         public async Task<List<VideoInfo>> GetPopularAsync()
         {
+            List<VideoInfo> first = null;
             if (Copy(ytApiMetadata).Count > 0)
             {
                 try
                 {
                     Fallback<IMetadata> yt = new Fallback<IMetadata>(this, delegate() { return Copy(ytApiMetadata); });
-                    return await yt.Call(delegate(IMetadata a) { return a.GetPopularVideosAsync(); }).ConfigureAwait(false);
+                    first = await yt.Call(delegate(IMetadata a) { return a.GetPopularVideosAsync(); }).ConfigureAwait(false);
+                    if (first.Count > 0) return first;
                 }
                 catch (Exception e)
                 {
                     Debug.WriteLine("Popular via YtAPILegacy failed: " + e.Message);
                 }
             }
-            return await Metadata().Call(delegate(IMetadata a) { return a.GetPopularVideosAsync(); }).ConfigureAwait(false);
+
+            // An empty list from one server is not an answer: ask the other servers too.
+            try
+            {
+                return await Metadata().CallUntil(
+                    delegate(IMetadata a) { return a.GetPopularVideosAsync(); },
+                    delegate(List<VideoInfo> l) { return l.Count > 0; }, 6, null).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                if (first != null) return first;
+                throw;
+            }
         }
 
         /// <summary>

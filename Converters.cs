@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
@@ -12,6 +13,11 @@ namespace NotPipeWP
     /// </summary>
     public class ThumbConverter : IValueConverter
     {
+        // The last images are kept, so scrolling back through a list does not decode them again.
+        private const int CacheSize = 48;
+        private static readonly Dictionary<string, BitmapImage> cache = new Dictionary<string, BitmapImage>();
+        private static readonly Queue<string> cacheOrder = new Queue<string>();
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             string url = value as string;
@@ -20,10 +26,18 @@ namespace NotPipeWP
             {
                 int width = 0;
                 if (parameter != null) int.TryParse(parameter.ToString(), out width);
-                BitmapImage image = new BitmapImage();
+                string key = width + "|" + url;
+                BitmapImage image;
+                if (cache.TryGetValue(key, out image)) return image;
+
+                image = new BitmapImage();
                 image.CreateOptions = BitmapCreateOptions.BackgroundCreation;
                 if (width > 0) image.DecodePixelWidth = width;
                 image.UriSource = new Uri(url, UriKind.Absolute);
+
+                cache[key] = image;
+                cacheOrder.Enqueue(key);
+                while (cacheOrder.Count > CacheSize) cache.Remove(cacheOrder.Dequeue());
                 return image;
             }
             catch (Exception)

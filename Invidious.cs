@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace NotPipeWP.Core
 {
     /// <summary>Invidious API (https://docs.invidious.io/api/). Metadata + 360p combined stream.</summary>
-    internal class Invidious : IMetadata, IVideoStream
+    internal class Invidious : IMetadata, IVideoStream, IPlaylistApi
     {
         private const int VideoThumb = 4;
         private const int AuthorThumb = 2;
@@ -46,6 +46,48 @@ namespace NotPipeWP.Core
                     j.Str("authorId"), Util.FormatDuration(j.Int("lengthSeconds")), -1, null));
             }
             return videos;
+        }
+
+        public async Task<List<VideoInfo>> SearchPlaylistsAsync(string q)
+        {
+            string body = await Http.GetStringAsync(baseUrl, Http.Query("/api/v1/search", "q", q, "type", "playlist")).ConfigureAwait(false);
+            JArray arr = J.ParseArray(body);
+            List<VideoInfo> list = new List<VideoInfo>();
+            for (int i = 0; i < arr.Count; i++)
+            {
+                try
+                {
+                    JToken j = arr[i];
+                    if (j.Str("type") != "playlist") continue;
+                    string thumb = "";
+                    if (j.Has("videos") && j.Arr("videos").Count > 0)
+                        thumb = baseUrl + "/vi/" + j.Arr("videos")[0].Str("videoId") + "/mqdefault.jpg";
+                    list.Add(new PlaylistInfo(j.Str("playlistId"), j.Str("title"), thumb,
+                        j.StrOr("author", ""), Util.TryInt(j.StrOr("videoCount", ""), 0)));
+                }
+                catch (Exception e) { Debug.WriteLine("Invidious playlist item: " + e.Message); }
+            }
+            return list;
+        }
+
+        public async Task<PlaylistData> GetPlaylistAsync(string id)
+        {
+            string body = await Http.GetStringAsync(baseUrl, "/api/v1/playlists/" + id).ConfigureAwait(false);
+            JToken json = J.ParseObject(body);
+            JArray arr = json.Arr("videos");
+            List<VideoInfo> videos = new List<VideoInfo>();
+            for (int i = 0; i < arr.Count; i++)
+            {
+                try
+                {
+                    JToken j = arr[i];
+                    if (j.StrOr("type", "video") != "video") continue;
+                    videos.Add(new VideoInfo(j.Str("videoId"), j.Str("title"), VideoThumbUrl(j), j.StrOr("author", ""), "",
+                        j.StrOr("authorId", ""), Util.FormatDuration(j.Int("lengthSeconds")), -1, null));
+                }
+                catch (Exception e) { Debug.WriteLine("Invidious playlist video: " + e.Message); }
+            }
+            return new PlaylistData(json.StrOr("title", ""), json.StrOr("author", ""), videos);
         }
 
         public async Task<List<VideoInfo>> SearchAsync(string q)
@@ -105,25 +147,24 @@ namespace NotPipeWP.Core
 
         public async Task<List<Comment>> GetCommentsAsync(string id)
         {
-            try
+            // Request errors are not hidden any more: the caller shows which server failed and why.
+            string body = await Http.GetStringAsync(baseUrl, "/api/v1/comments/" + id).ConfigureAwait(false);
+            JArray arr = J.ParseObject(body).Arr("comments");
+            List<Comment> comments = new List<Comment>();
+            for (int i = 0; i < arr.Count; i++)
             {
-                string body = await Http.GetStringAsync(baseUrl, "/api/v1/comments/" + id).ConfigureAwait(false);
-                JArray arr = J.ParseObject(body).Arr("comments");
-                List<Comment> comments = new List<Comment>();
-                for (int i = 0; i < arr.Count; i++)
+                try
                 {
                     JToken j = arr[i];
-                    comments.Add(new Comment(j.Str("author"),
-                        Util.ParseUrl(baseUrl + "/ggpht", j.Arr("authorThumbnails").At(0).Str("url")),
-                        j.Str("content"), Util.FromUnixSeconds(j.Long("published")), j.Str("authorId")));
+                    string avatar = "";
+                    try { avatar = Util.ParseUrl(baseUrl + "/ggpht", j.Arr("authorThumbnails").At(0).Str("url")); }
+                    catch (Exception) { }
+                    comments.Add(new Comment(j.StrOr("author", ""), avatar,
+                        j.Str("content"), Util.FromUnixSeconds(j.Long("published")), j.StrOr("authorId", "")));
                 }
-                return comments;
+                catch (Exception e) { Debug.WriteLine("Invidious comment: " + e.Message); }
             }
-            catch (Exception e)
-            {
-                Debug.WriteLine("Invidious comments: " + e.Message);
-                return new List<Comment>();
-            }
+            return comments;
         }
 
         public async Task<List<VideoInfo>> GetRelatedAsync(string id)

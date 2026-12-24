@@ -95,6 +95,26 @@ namespace NotPipeWP.Core
             set { SetList(KeyPiped, value); }
         }
 
+        /// <summary>"system", "light" or "dark".</summary>
+        public static string Theme
+        {
+            get { return Get<string>("theme", "system"); }
+            set { Set("theme", value); }
+        }
+
+        public static bool ShowFps
+        {
+            get { return Get<bool>("show_fps", false); }
+            set { Set("show_fps", value); }
+        }
+
+        /// <summary>"off", "all" (playlist / the video again) or "one" (the same video).</summary>
+        public static string Repeat
+        {
+            get { return Get<string>("repeat", "off"); }
+            set { Set("repeat", value); }
+        }
+
         public static string Quality
         {
             get { return Get<string>("quality", "360"); }

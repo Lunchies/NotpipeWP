@@ -21,9 +21,16 @@ namespace NotPipeWP
         public MainPage()
         {
             InitializeComponent();
+            ThemeManager.ApplyToPage(this);
             PopularList.ItemsSource = popular;
             SearchList.ItemsSource = results;
             busy = new BusyTracker(this);
+        }
+
+        private async Task RefreshInstancesAsync()
+        {
+            try { await InstancesUpdater.UpdateAsync(); }
+            catch (Exception) { /* keep the old list */ }
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -32,13 +39,10 @@ namespace NotPipeWP
             if (started) return;
             started = true;
 
-            // The instance list may be outdated: refresh it first when it is due.
+            // The instance list refresh runs in the background: the videos do not wait for it.
             if (InstancesUpdater.IsDue())
             {
-                busy.Begin();
-                try { await InstancesUpdater.UpdateAsync(); }
-                catch (Exception) { /* keep the old list */ }
-                finally { busy.End(); }
+                var ignored = RefreshInstancesAsync();
             }
             await LoadPopularAsync();
         }
@@ -50,8 +54,7 @@ namespace NotPipeWP
             try
             {
                 List<VideoInfo> list = await Manager.Instance.GetPopularAsync();
-                popular.Clear();
-                foreach (VideoInfo v in list) popular.Add(v);
+                Ui.Fill(PopularList, popular, list, true);
                 if (list.Count == 0) PopularStatus.Text = "Ничего не найдено.";
             }
             catch (Exception ex)
@@ -74,8 +77,9 @@ namespace NotPipeWP
             {
                 List<VideoInfo> list = await Manager.Instance.Metadata().Call(
                     delegate(IMetadata a) { return a.SearchAsync(query); });
-                foreach (VideoInfo v in list) results.Add(v);
+                Ui.Fill(SearchList, results, list, false);
                 if (list.Count == 0) SearchStatus.Text = "Ничего не найдено.";
+                var ignored = AddPlaylistsAsync(query);
             }
             catch (Exception ex)
             {
@@ -87,6 +91,22 @@ namespace NotPipeWP
             }
         }
 
+        /// <summary>Playlists are optional: added after the first videos if some server can find them.</summary>
+        private async Task AddPlaylistsAsync(string query)
+        {
+            try
+            {
+                List<VideoInfo> pls = await Manager.Instance.PlaylistApi().Call(
+                    delegate(IPlaylistApi a) { return a.SearchPlaylistsAsync(query); });
+                if (pls.Count == 0 || results.Count == 0) return;
+                int at = Math.Min(3, results.Count);
+                for (int i = 0; i < pls.Count && i < 3; i++)
+                    results.Insert(Math.Min(at + i * 4, results.Count), pls[i]);
+                SearchStatus.Text = "";
+            }
+            catch (Exception) { /* no playlists: not an error */ }
+        }
+
         private async void SearchBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter) return;
@@ -94,6 +114,29 @@ namespace NotPipeWP
             string query = SearchBox.Text.Trim();
             Focus(); // hides the keyboard
             await SearchAsync(query);
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (SearchBox.Text.Length > 0) SearchHint.Visibility = Visibility.Collapsed;
+        }
+
+        // The hint goes away as soon as the field is tapped and comes back if nothing was typed.
+        private void SearchBox_GotFocus(object sender, RoutedEventArgs e)
+        {
+            SearchHint.Visibility = Visibility.Collapsed;
+        }
+
+        private void SearchBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void SearchIcon_Tap(object sender, GestureEventArgs e)
+        {
+            string query = SearchBox.Text.Trim();
+            Focus();
+            if (query.Length > 0) await SearchAsync(query);
         }
 
         private DateTime lastOpen = DateTime.MinValue;
@@ -105,7 +148,7 @@ namespace NotPipeWP
             try
             {
                 if (string.IsNullOrEmpty(v.Id)) { MessageBox.Show("У видео пустой ID", "Debug", MessageBoxButton.OK); return; }
-                NavigationService.Navigate(Ui.VideoUri(v.Id));
+                NavigationService.Navigate(v is PlaylistInfo ? Ui.PlaylistUri(v.Id) : Ui.VideoUri(v.Id));
             }
             catch (Exception ex) { Ui.ShowError("Navigate", ex); }
         }

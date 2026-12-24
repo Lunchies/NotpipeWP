@@ -25,6 +25,18 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="24,32,24,0">
+            <Grid x:Name="BannerBox" Height="92" Margin="-24,-8,-24,10" Visibility="Collapsed"
+                  Background="{StaticResource PhoneChromeBrush}">
+                <Image x:Name="BannerImage" Stretch="UniformToFill"/>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0.55"/>
+                            <GradientStop Color="{StaticResource PhoneBackgroundColor}" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="72"/>

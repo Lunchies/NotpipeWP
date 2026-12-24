@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="160"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Grid Width="160" Height="90" VerticalAlignment="Top" Background="{StaticResource PhoneChromeBrush}">
+            <Grid Width="160" Height="90" VerticalAlignment="Top" Background="{StaticResource PhoneChromeBrush}" CacheMode="BitmapCache">
                 <Image Source="{Binding Thumbnail, Converter={StaticResource Thumb}, ConverterParameter=160}"
                        Stretch="UniformToFill"/>
                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4"

@@ -18,6 +18,9 @@ namespace NotPipeWP
         {
             UnhandledException += Application_UnhandledException;
             InitializeComponent();
+            ThemeManager.Apply();
+            try { Host.Settings.EnableFrameRateCounter = Config.ShowFps; }
+            catch (Exception) { }
             InitializePhoneApplication();
         }
 
@@ -59,6 +62,7 @@ namespace NotPipeWP
             if (phoneApplicationInitialized) return;
 
             RootFrame = new PhoneApplicationFrame();
+            ThemeManager.ApplyToFrame(RootFrame);
             RootFrame.Navigated += CompleteInitializePhoneApplication;
             RootFrame.NavigationFailed += RootFrame_NavigationFailed;
             RootFrame.Navigated += CheckForResetNavigation;
